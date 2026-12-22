@@ -50,7 +50,7 @@ header{padding-top:18px}
 </svg>
 <div class="pick">
   <select id="tune" aria-label="Choose a tune"></select>
-  <label class="file"><input id="file" type="file" multiple accept="image/*,.pdf,.musicxml,.xml,.mxl,.mid,.midi,.abc,.txt">Load sheet music</label>
+  <label class="file"><input id="file" type="file" multiple accept="image/*,.pdf,.musicxml,.xml,.mxl,.mid,.midi,.abc,.txt,.json">Load sheet music</label>
   <button id="stop" hidden>Stop reading</button>
 </div>
 <p id="msg" role="status">Load a photo, PDF, MusicXML, MIDI or ABC file, or pick a tune.</p>
@@ -124,7 +124,7 @@ summary{cursor:pointer;font-weight:600;font-size:21px;min-height:44px}details p{
 </section>
 </div>
 <details id="ed"><summary>Edit or paste notes</summary>
-<p>Each note is a name, octave and length in beats: <code>C4:1</code> is a quarter note, <code>F#4:0.5</code> an eighth, <code>r:2</code> a half rest. Put <code>|</code> between bars and <code>~</code> after a note to hold it into the next. You can also paste ABC notation.</p>
+<p>Each note is a name, octave and length in beats: <code>C4:1</code> is a quarter note, <code>F#4:0.5</code> an eighth, <code>r:2</code> a half rest. Put <code>|</code> between bars and <code>~</code> after a note to hold it into the next. You can also paste ABC notation, or what Hooktheory's Copy button gives you.</p>
 <textarea id="text" spellcheck="false" aria-label="Notes"></textarea>
 <div class="in" style="margin-top:12px"><button id="apply">Use these notes</button><button id="undo" disabled>Undo</button><button id="copy">Copy</button></div>
 </details>
@@ -174,6 +174,7 @@ let set={...DEF},song={title:"",bpm:100,beats:4,bars:[],flat:false},ev=[],undo=[
 
 // ---------- text format ----------
 function parseText(t){
+  if(/^\s*\{/.test(t))return parseHook(t);
   if(/^\s*[XTKML]:/m.test(t)&&/^K:/m.test(t))return parseABC(t);
   let s={title:"My tune",bpm:100,beats:4,bars:[]},body=[];
   for(const l of t.split("\n")){const h=l.match(/^\s*(title|bpm|beats)\s*:\s*(.+)$/i);
@@ -190,6 +191,30 @@ function tok(w){
   if(p<12||p>119)throw Error(`"${w}" is too high or low to play.`);
   return{m:p,d,t:!!m[7],f:/[b♭]/.test(m[3])}}
 const toText=s=>`title: ${s.title}\nbpm: ${s.bpm}\nbeats: ${s.beats}\n`+s.bars.map((b,i)=>b.map(n=>(n.m==null?"r":(s.flat?F:N)[n.m%12]+(Math.floor(n.m/12)-1))+":"+num(n.d)+(n.t?"~":"")).join(" ")+(i<s.bars.length-1?((i+1)%4?" | ":" |\n"):"")).join("");
+
+// ---------- Hooktheory's Copy button ----------
+// Notes are scale degrees. Degree 1 at octave 0 is the tonic in octave 4 (its page gives Ab major as Ab4).
+const SCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],lydian:[0,2,4,6,7,9,11],mixolydian:[0,2,4,5,7,9,10],locrian:[0,1,3,5,6,8,10],harmonicminor:[0,2,3,5,7,8,11],phrygiandominant:[0,1,4,5,7,8,10]};
+function parseHook(t){
+  let d;try{d=JSON.parse(t)}catch{throw Error("That looks like a Hooktheory copy with part of it missing. Copy it again and paste all of it.")}
+  const p=d.modern?.payload??d.payload??d,A=x=>Array.isArray(x)?x:[],at=x=>x.startTick!=null?x.startTick/480:(x.beat??1)-1,len=x=>x.durationTicks!=null?x.durationTicks/480:+x.duration;
+  const raw=A(p.notes).length?p.notes:A(d.notes),keys=(A(p.keys).length?p.keys:A(d.keys)).slice().sort((a,b)=>at(a)-at(b));
+  if(!raw.length)throw Error(A(p.chords).length||A(d.chords).length?"That copy has chords but no melody. On Hooktheory, copy the melody.":"I couldn't find any notes in that.");
+  if(!keys.length)throw Error("That copy doesn't say what key it's in, so I can't work out the notes.");
+  const beats=Math.min(16,Math.max(1,+A(p.meters)[0]?.numBeats||4)),bpm=Math.min(400,Math.max(20,Math.round(+A(p.tempos)[0]?.bpm)||100)),o=[];
+  for(const n of raw.slice().sort((a,b)=>at(a)-at(b))){if(n.isRest)continue;
+    const s=at(n),l=len(n),k=keys.filter(k=>at(k)<=s+.001).pop()||keys[0],sc=SCALES[String(k.scale).toLowerCase().replace(/[^a-z]/g,"")],tn=String(k.tonic).match(/^([A-G])([#b]?)$/),m=String(n.sd).match(/^([#b]*)([1-7])$/);
+    if(!sc||!tn)throw Error("That copy uses a key or scale I don't know.");
+    if(!m||!(l>0)||!(s>=0))throw Error("I couldn't read one of the notes in that copy.");
+    const v=60+PC[tn[1]]+(tn[2]=="#"?1:tn[2]?-1:0)+sc[m[2]-1]+[...m[1]].reduce((a,c)=>a+(c=="#"?1:-1),0)+12*(+n.octave||0),q=o[o.length-1];
+    if(v<12||v>119)throw Error("One of those notes is too high or low to play.");
+    if(q&&s<=q.s+.001){q.m=Math.max(q.m,v);q.e=Math.max(q.e,s+l);continue}if(q&&s<q.e)q.e=s;
+    o.push({s,e:s+l,m:v})}
+  if(!o.length)throw Error("That copy only has rests in it.");
+  const skip=Math.floor(o[0].s/beats+.001)*beats;for(const n of o){n.s-=skip;n.e-=skip}
+  const bars=cut(o,beats),z=bars[bars.length-1],gap=beats-z.reduce((a,n)=>a+n.d,0);if(gap>.01)z.push({m:null,d:gap});
+  const k=keys[0],mode=String(k.scale).toLowerCase();
+  return{title:"Hooktheory melody",bpm,beats,bars,flat:Object.values(abcKey(k.tonic+(/minor/.test(mode)?"m":mode=="major"?"":mode.slice(0,3)))).includes(-1)}}
 
 // ---------- repeats ----------
 function unroll(ms){
@@ -468,7 +493,7 @@ async function load(files){
       else if(x=="mxl"){if(!window.fflate)await script("vendor/fflate.js");
         const z=fflate.unzipSync(new Uint8Array(await f.arrayBuffer())),td=new TextDecoder(),c=z["META-INF/container.xml"],n=(c&&td.decode(c).match(/full-path="([^"]+)"/)?.[1])||Object.keys(z).find(k=>/\.(xml|musicxml)$/i.test(k)&&!/^META/.test(k));if(!z[n])throw Error("I couldn't find a score in that file.");s=parseXML(td.decode(z[n]))}
       else{const t=await f.text();s=/^\s*</.test(t)?parseXML(t):parseText(t)}
-      if(/^(My score|MIDI tune|ABC tune|My tune)$/.test(s.title))s.title=f.name.replace(/\.[^.]+$/,"").slice(0,120);r=[s,"Loaded."]}
+      if(/^(My score|MIDI tune|ABC tune|My tune|Hooktheory melody)$/.test(s.title))s.title=f.name.replace(/\.[^.]+$/,"").slice(0,120);r=[s,"Loaded."]}
     use(r[0]);$("tune").value="";const n=ev.filter(e=>e.m!=null&&bad(e.m)).length;say(r[1]+(n?` ${n} notes are outside your range. "Fit my range" looks for a better key.`:""))
   }catch(e){say(oops(e))}
   $("file").value=""}
@@ -515,7 +540,7 @@ addEventListener("scroll",dock,{passive:true});addEventListener("resize",dock);
 const ro=new ResizeObserver(()=>{if($("sheet").clientWidth!=W)drawSheet()});ro.observe($("sheet"));requestAnimationFrame(dock);
 function start(d){let s=d?.text?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
   try{if(!s?.text)throw 0;const q={...DEF,...s.set},g=parseText(s.text);g.flat=s.flat;set=q;use(g,{quiet:true,shift:q.shift});$("tune").value=s.tune??""}
-  catch{set={...DEF};use(pre(0),{quiet:true});$("tune").value="0"}
+  catch{set={...DEF};use(pre(0),{quiet:true});$("tune").value="0";save()}
 }
 start();
 }

@@ -1,6 +1,6 @@
 # Otamatone sheet player
 
-Load sheet music (photo, PDF, MusicXML, MIDI or ABC) and hear it in an Otamatone-style voice. Everything runs in the browser, so your sheet music stays on your device.
+Load sheet music (photo, PDF, MusicXML, MIDI or ABC), or paste a melody copied from Hooktheory, and hear it in an Otamatone-style voice. Everything runs in the browser, so your sheet music stays on your device.
 
 **Play it:** https://zebraavatar.github.io/otamatone-player/
 
