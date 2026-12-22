@@ -1,0 +1,51 @@
+# Puts the site on GitHub Pages. Runs only when someone presses "Run workflow".
+# The picture reader's large files aren't kept in this repo. This fetches them
+# from their publishers and adds them to the published site.
+name: Publish site
+on:
+  workflow_dispatch:
+    inputs:
+      reader:
+        description: Include the photo and PDF reader (about 160 MB of models)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the site
+        run: mkdir _site && cp -r index.html README.md LICENSE reader vendor _site/
+      - name: Add the picture reader's files
+        if: inputs.reader
+        run: |
+          mkdir -p /tmp/homr /tmp/ort _site/reader/ort
+          cd /tmp/homr
+          npm pack @qbm5/homr-ts@0.2.1 --silent
+          echo "5816f200938ec8bb1e0897dc31ac8b93b865c42496aaa4b37753aee6ea9d1c0e  qbm5-homr-ts-0.2.1.tgz" | sha256sum -c
+          tar xzf qbm5-homr-ts-0.2.1.tgz
+          # Downloads homr's models from its GitHub releases and checks each against a pinned SHA-256.
+          node package/scripts/fetch-models.mjs --dest "$GITHUB_WORKSPACE/_site/reader/models"
+          cd /tmp/ort
+          npm pack onnxruntime-web@1.27.0 --silent
+          tar xzf onnxruntime-web-1.27.0.tgz
+          cp package/dist/ort-wasm-simd-threaded.jsep.* "$GITHUB_WORKSPACE/_site/reader/ort/"
+          cd "$GITHUB_WORKSPACE/_site/reader"
+          # The app uses the faster converted decoder, so the original isn't needed when that exists.
+          if [ -f models/decoder_loop.onnx ]; then rm -f models/decoder.onnx; fi
+          ls -l models ort
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deploy
+        uses: actions/deploy-pages@v4
