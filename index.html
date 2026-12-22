@@ -76,10 +76,11 @@ header{padding-top:18px}
 #bar{position:sticky;top:0;bottom:0;z-index:5;background:var(--panel);border:2px solid var(--ink);border-top:0;border-radius:0 0 22px 22px;padding:12px clamp(12px,2vw,22px) 14px}
 #bar.low{border-radius:0;border-bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #prog{position:absolute;inset:0 0 auto;height:5px;background:var(--line)}#prog i{display:block;height:100%;background:var(--hot);transform-origin:0 0;transform:scaleX(0)}
-#where{display:flex;justify-content:space-between;gap:12px;margin:2px 0 8px;font-weight:500}#bpmN{font-weight:400}
+#where{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;font-weight:500}#bpmN{font-weight:400;flex:none;display:flex;align-items:center;gap:7px}#tempo{width:58px;min-height:40px;padding:4px 6px;text-align:center;font-weight:500;appearance:textfield;-moz-appearance:textfield}#tempo::-webkit-inner-spin-button,#tempo::-webkit-outer-spin-button{appearance:none;margin:0}
 .keys{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center}
 #rew{justify-self:start}#play{min-width:116px;min-height:56px;font-size:20px;font-weight:600;background:var(--hot);color:light-dark(#fff,#082338)}
 .keys label{justify-self:end;width:min(100%,260px);line-height:1.2}
+@media(max-width:385px){.keys{gap:8px}#play{min-width:92px;padding-inline:12px}#rew{padding-inline:12px}#where{font-size:15px;gap:6px}#tempo{width:52px}}
 #peek{position:absolute;right:clamp(14px,5vw,60px);bottom:100%;width:124px;height:40px;overflow:hidden;pointer-events:none}
 #peek svg{display:block;width:100%;transform:translateY(105%);transition:transform .45s cubic-bezier(.3,1.3,.5,1)}#peek.up svg{transform:none}
 #peek g{transform-box:fill-box;transform-origin:50% 100%}
@@ -100,7 +101,7 @@ header{padding-top:18px}
 <g class="foot"><g transform="rotate(12 178 58)"><ellipse cx="178" cy="58" rx="28" ry="29" fill="var(--skin2)"/><g fill="#ffcabd"><circle cx="162.5" cy="46" r="4.6"/><circle cx="172.5" cy="40" r="4.6"/><circle cx="183.5" cy="40" r="4.6"/><circle cx="193.5" cy="46" r="4.6"/><path d="M164 66q0-13 14-13t14 13q0 11-14 11t-14-11z"/></g></g></g>
 </svg></div>
 <div id="prog"><i></i></div>
-<div id="where"><span id="spot"></span><span id="bpmN"></span></div>
+<div id="where"><span id="spot"></span><label id="bpmN"><input id="tempo" type="number" inputmode="numeric" min="20" max="400" step="1" aria-label="Tempo in beats a minute"> beats a minute</label></div>
 <div class="keys"><button id="rew">Restart</button><button id="play">Play</button><label for="bpm"><span id="bpmO"></span><input id="bpm" type="range" min="25" max="150" step="5"></label></div>
 </div>
 <style>
@@ -202,7 +203,7 @@ function parseHook(t){
   const raw=A(p.notes).length?p.notes:A(d.notes),keys=(A(p.keys).length?p.keys:A(d.keys)).slice().sort((a,b)=>at(a)-at(b));
   if(!raw.length)throw Error(A(p.chords).length||A(d.chords).length?"That copy has chords but no melody. On Hooktheory, copy the melody.":"I couldn't find any notes in that.");
   if(!keys.length)throw Error("That copy doesn't say what key it's in, so I can't work out the notes.");
-  const beats=Math.min(16,Math.max(1,+A(p.meters)[0]?.numBeats||4)),bpm=Math.min(400,Math.max(20,Math.round(+A(p.tempos)[0]?.bpm)||100)),o=[];
+  const guess=!(+A(p.tempos)[0]?.bpm),beats=Math.min(16,Math.max(1,+A(p.meters)[0]?.numBeats||4)),bpm=Math.min(400,Math.max(20,Math.round(+A(p.tempos)[0]?.bpm)||100)),o=[];
   for(const n of raw.slice().sort((a,b)=>at(a)-at(b))){if(n.isRest)continue;
     const s=at(n),l=len(n),k=keys.filter(k=>at(k)<=s+.001).pop()||keys[0],sc=SCALES[String(k.scale).toLowerCase().replace(/[^a-z]/g,"")],tn=String(k.tonic).match(/^([A-G])([#b]?)$/),m=String(n.sd).match(/^([#b]*)([1-7])$/);
     if(!sc||!tn)throw Error("That copy uses a key or scale I don't know.");
@@ -215,7 +216,7 @@ function parseHook(t){
   const skip=Math.floor(o[0].s/beats+.001)*beats;for(const n of o){n.s-=skip;n.e-=skip}
   const bars=cut(o,beats),z=bars[bars.length-1],gap=beats-z.reduce((a,n)=>a+n.d,0);if(gap>.01)z.push({m:null,d:gap});
   const k=keys[0],mode=String(k.scale).toLowerCase();
-  return{title:"Hooktheory melody",bpm,beats,bars,flat:Object.values(abcKey(k.tonic+(/minor/.test(mode)?"m":mode=="major"?"":mode.slice(0,3)))).includes(-1)}}
+  return{title:"Hooktheory melody",guess,bpm,beats,bars,flat:Object.values(abcKey(k.tonic+(/minor/.test(mode)?"m":mode=="major"?"":mode.slice(0,3)))).includes(-1)}}
 
 // ---------- repeats ----------
 function unroll(ms){
@@ -244,7 +245,7 @@ function parseABC(t){
     if(h[1]=="Q"){const m=h[2].match(/(?:(\d+)\/(\d+)\s*=)?\s*(\d+)/);if(m)q=[m[1]?m[1]/m[2]*4:0,+m[3]]}
     if(h[1]=="K"){ks=abcKey(h[2]);seen=true}}
   if(!L)L=M<.75?.25:.5;
-  s.bpm=q?Math.round(q[1]*(q[0]||1)):110;
+  s.bpm=q?Math.round(q[1]*(q[0]||1)):110;s.guess=!q;
   body=body.replace(/"[^"]*"|![^!]*!|\+[^+]*\+|\{[^}]*\}|\[[A-Za-z]:[^\]]*\]/g," ");
   let ms=[],cur={n:[]},acc={},tri=0,tr=1,br=0,end=null;
   const close=()=>{if(cur.n.length||cur.start){if(end)cur.end1=end;ms.push(cur)}cur={n:[]};acc={}};
@@ -298,7 +299,7 @@ function parseXML(t){
           else{if(pos>fill+.01)o.n.push({m:null,d:pos-fill});o.n.push({m,d:b,t:tie});fill=pos+b}}
         if(!ch)pos+=b}}
     if(end&&!o.end1)o.end1=end;if(o.fin)end=null;ms.push(o)}
-  s.bars=unroll(ms);s.bpm=Math.round(s.bpm)||100;s.flat=fl<0;return s}
+  s.bars=unroll(ms);s.guess=!s.bpm;s.bpm=Math.round(s.bpm)||100;s.flat=fl<0;return s}
 
 // ---------- MIDI ----------
 function parseMIDI(buf){
@@ -318,10 +319,11 @@ function parseMIDI(buf){
   const mx=Math.max(...L.map(a=>a.length)),avg=a=>a.reduce((x,n)=>x+n.m,0)/a.length;
   let a=L.filter(x=>x.length>=mx*.25).sort((x,y)=>avg(y)-avg(x))[0].sort((x,y)=>x.s-y.s||y.m-x.m),q=x=>Math.round(x*12)/12,o=[];
   for(const n of a){const b=q(n.s),e=Math.max(q(n.e),b+1/12),l=o[o.length-1];if(l){if(b<=l.s+.02)continue;if(b<l.e){if(n.m<l.m&&n.e<=l.e)continue;l.e=b}else if(b-l.e<.2)l.e=b}o.push({s:b,e,m:n.m})}
-  s.bars=cut(o,s.beats);s.bpm=s.bpm||110;return s}
+  s.bars=cut(o,s.beats);s.guess=!s.bpm;s.bpm=s.bpm||110;return s}
 function cut(o,B){const bars=[];let pos=0;const put=(m,d)=>{while(d>.01){const i=Math.floor(pos/B+1e-6),r=(i+1)*B-pos,x=Math.min(r,d);(bars[i]??=[]).push({m,d:x,t:m!=null&&d-x>.01});pos+=x;d-=x}};
   for(const n of o){if(n.s>pos+.01)put(null,n.s-pos);put(n.m,n.e-pos)}return bars}
 
+const noTempo=s=>s.guess?" It doesn't give a tempo, so type one in the playback bar.":"";
 // ---------- current song ----------
 function join(s){const L=b=>b.reduce((a,n)=>a+n.d,0),o=[];for(const b of s.bars){const p=o[o.length-1];if(p&&o.length>1&&L(p)<s.beats-.01&&L(b)<s.beats-.01&&Math.abs(L(p)+L(b)-s.beats)<.02){const j=[...p,...b];j.odd=p.odd||b.odd;o[o.length-1]=j}else o.push(b)}
   s.bars=o;s.off=o.length>1&&L(o[0])<s.beats-.01?1:0;return s}
@@ -336,7 +338,7 @@ function use(s,opt={}){
 function build(){ev=[];let t=0,hold=null;song.bars.forEach((b,bi)=>{b.t0=t;b.forEach((n,ni)=>{
     if(n.m!=null&&hold&&hold.m==n.m){hold.d+=n.d;n.i=hold.i}else{n.i=ev.length;ev.push(hold={m:n.m,d:n.d,s:t,b:bi,i:n.i})}
     if(!(n.t&&n.m!=null))hold=null;t+=n.d})});song.len=t}
-const speedText=()=>{$("bpmO").textContent=`Speed ${set.bpm}%`;$("bpmN").textContent=`${Math.round(song.bpm*set.bpm/100)} beats a minute`};
+const speedText=()=>{$("bpmO").textContent=`Speed ${set.bpm}%`;if(document.activeElement!=$("tempo"))$("tempo").value=Math.round(song.bpm*set.bpm/100)};
 const prog=t=>$("prog").firstChild.style.transform=`scaleX(${song.len?Math.min(1,t/song.len):0})`;
 // the feet take turns, changing over every second note so they stay calmer than the tail
 const kick=i=>document.querySelectorAll(".foot").forEach((q,k)=>q.style.transform=i>=0?(i>>1)%2==k?"translateY(8px) scale(.95)":"translateY(-3px)":"");
@@ -482,7 +484,7 @@ async function readPics(pages,name){
       s.push(parseXML(x))}
     const o=s[0];o.bars=s.flatMap(x=>x.bars);o.title=name;join(o);
     const l=o.bars.flatMap((b,i)=>i&&i<o.bars.length-1&&Math.abs(b.reduce((x,n)=>x+n.d,0)-o.beats)>.03?[i+1-o.off]:[]);
-    return[o,l.length?`Loaded. Check bar${l.length>1?"s":""} ${l.slice(0,12).join(", ")}${l.length>12?" and others":""} against the page. You can fix notes under "Paste or edit notes".`:"Loaded. Check it against the page, since the reader can miss notes. It ignores ties and guesses the speed."]
+    return[o,l.length?`Loaded. Check bar${l.length>1?"s":""} ${l.slice(0,12).join(", ")}${l.length>12?" and others":""} against the page. You can fix notes under "Paste or edit notes".`:"Loaded. Check it against the page, since the reader can miss notes. It ignores ties and can't read the tempo, so type one in the playback bar."]
   }finally{$("stop").hidden=true;job=null}}
 const oops=e=>({aborted:"Stopped.","models-missing":"The picture reader isn't installed on this site. MusicXML, MIDI and ABC files still work.","load-failed":"The note reader didn't download. Check your connection and try again.",reader:"The note reader stopped working. Your device may be short on memory. Try closing other tabs."}[e?.code]||(e?.code?"I couldn't find readable sheet music in that. A straight, bright, close photo works best.":e?.message||"That didn't work."));
 async function load(files){
@@ -494,7 +496,7 @@ async function load(files){
       else if(x=="mxl"){if(!window.fflate)await script("vendor/fflate.js");
         const z=fflate.unzipSync(new Uint8Array(await f.arrayBuffer())),td=new TextDecoder(),c=z["META-INF/container.xml"],n=(c&&td.decode(c).match(/full-path="([^"]+)"/)?.[1])||Object.keys(z).find(k=>/\.(xml|musicxml)$/i.test(k)&&!/^META/.test(k));if(!z[n])throw Error("I couldn't find a score in that file.");s=parseXML(td.decode(z[n]))}
       else{const t=await f.text();s=/^\s*</.test(t)?parseXML(t):parseText(t)}
-      if(/^(My score|MIDI tune|ABC tune|My tune|Hooktheory melody)$/.test(s.title))s.title=f.name.replace(/\.[^.]+$/,"").slice(0,120);r=[s,"Loaded."]}
+      if(/^(My score|MIDI tune|ABC tune|My tune|Hooktheory melody)$/.test(s.title))s.title=f.name.replace(/\.[^.]+$/,"").slice(0,120);r=[s,"Loaded."+noTempo(s)]}
     use(r[0]);$("tune").value="";const n=ev.filter(e=>e.m!=null&&bad(e.m)).length;say(r[1]+(n?` ${n} notes are outside your range. "Fit my range" looks for a better key.`:""))
   }catch(e){say(oops(e))}
   $("file").value=""}
@@ -523,6 +525,11 @@ $("rew").onclick=()=>seek(range()[0]);
 for(const k of["slide","vib","mouthS","vol"])$(k).oninput=e=>{set[k]=+e.target.value;if(k=="vol"&&voice)voice.out.gain.setTargetAtTime(set.vol/100*.8,ctx.currentTime,.02);show1(k);save()};
 const show1=k=>{const v=set[k];$({mouthS:"mouthO"}[k]||k+"O").value=k=="mouthS"?(v<34?"Ooh":v<72?"Oh":"Wah"):v||k=="vol"?v+"%":"Off"};
 $("bpm").oninput=e=>{reanchor(()=>set.bpm=+e.target.value);speedText();save()};
+// a typed tempo becomes the song's full speed; the slider then slows down or speeds up from there
+$("tempo").onchange=e=>{const v=Math.round(+e.target.value);e.target.blur();
+  if(v>0){undo.push([toText(song),set.shift]);$("undo").disabled=false;reanchor(()=>{song.bpm=Math.min(400,Math.max(20,v));set.bpm=100});$("bpm").value=100;$("text").value=toText(song)}
+  speedText();save()};
+$("tempo").onkeydown=e=>{if(e.key=="Enter")e.target.blur()};$("tempo").onfocus=e=>e.target.select();$("tempo").onblur=()=>setTimeout(speedText);
 const shift=n=>{if(Math.abs(n)<=24){set.shift=n;show();save()}};$("up").onclick=()=>shift(set.shift+1);$("dn").onclick=()=>shift(set.shift-1);
 $("fit").onclick=()=>{const p=ev.filter(e=>e.m!=null).map(e=>e.m),miss=s=>p.filter(m=>m+s<set.lo||m+s>set.hi).length;let b=0,bv=1/0;for(let s=-24;s<=24;s++){const v=miss(s)*1000+Math.abs(s);if(v<bv){bv=v;b=s}}shift(b);const n=miss(b);say(n?`No key fits every note. This is the closest, with ${n} outside your range.`:b?"Moved to the nearest key that fits.":"It already fits.")};
 $("lo").onchange=$("hi").onchange=()=>{let a=+$("lo").value,b=+$("hi").value;if(b<a+5){b=Math.min(96,a+5);a=Math.min(a,b-5)}set.lo=a;set.hi=b;show();save()};
@@ -530,7 +537,7 @@ $("loop").onchange=e=>{const w=playing;pause();set.loop=e.target.checked;show();
 $("from").onchange=$("to").onchange=()=>{const n=song.bars.length,c=x=>Math.min(n,Math.max(1,(Math.round(+x)||0)+song.off)),w=playing;pause();set.from=c($("from").value);set.to=Math.max(set.from,c($("to").value));show();save();if(w)play()};
 $("count").onchange=e=>{set.count=e.target.checked;save()};$("wav").onclick=wav;
 $("sheet").onclick=e=>{const g=e.target.closest("[data-i]");if(g)seek(+g.dataset.i)};
-$("apply").onclick=()=>{try{use(parseText($("text").value));$("tune").value="";save();say("Loaded.");$("ed").open=false;scrollTo({top:0})}catch(e){say(e.message)}};
+$("apply").onclick=()=>{try{const s=parseText($("text").value);use(s);$("tune").value="";save();say("Loaded."+noTempo(s));$("ed").open=false;scrollTo({top:0})}catch(e){say(e.message)}};
 // a whole tune from elsewhere replaces what's in the box and loads at once; anything else pastes normally
 $("text").addEventListener("paste",e=>{const t=e.clipboardData?.getData("text")||"";if(/^\s*\{\s*"/.test(t)||/^\s*X:/m.test(t)&&/^K:/m.test(t)){e.preventDefault();$("text").value=t;$("apply").click()}});
 $("undo").onclick=()=>{const u=undo.pop();if(u)use(parseText(u[0]),{quiet:true,shift:u[1]});$("undo").disabled=!undo.length;say("Undone.")};
