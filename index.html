@@ -30,6 +30,7 @@ header{padding-top:18px}
 .file{display:inline-flex;align-items:center;background:var(--hot);color:light-dark(#fff,#082338);border-color:var(--ink)}
 .file:focus-within{outline:3px solid var(--ink);outline-offset:2px}.file input{position:absolute;opacity:0;width:1px;height:1px}
 @media(max-height:560px) and (min-width:640px){#stage{max-height:120px}h1{font-size:24px}header{padding-top:10px}}
+#ed[open]{flex:1 0 100%}#ed summary{font-size:16px;font-weight:500;display:inline-flex;align-items:center;gap:8px;list-style:none}#ed summary::-webkit-details-marker{display:none}#ed summary::before{content:"";border:6px solid transparent;border-left:9px solid;border-right:0}#ed[open] summary::before{transform:rotate(90deg)}
 #msg{margin:4px 0 12px;min-height:1.5em}
 </style>
 <header>
@@ -52,6 +53,11 @@ header{padding-top:18px}
   <select id="tune" aria-label="Choose a tune"></select>
   <label class="file"><input id="file" type="file" multiple accept="image/*,.pdf,.musicxml,.xml,.mxl,.mid,.midi,.abc,.txt,.json">Load sheet music</label>
   <button id="stop" hidden>Stop reading</button>
+  <details id="ed"><summary>Paste or edit notes</summary>
+<p>Paste a melody from Hooktheory's Copy button, or ABC notation, and it loads right away. To write or fix notes by hand, give each one a name, octave and length in beats: <code>C4:1</code> is a quarter note, <code>F#4:0.5</code> an eighth, <code>r:2</code> a half rest. Put <code>|</code> between bars and <code>~</code> after a note to hold it into the next.</p>
+<textarea id="text" spellcheck="false" aria-label="Notes"></textarea>
+<div class="in" style="margin-top:12px"><button id="apply">Use these notes</button><button id="undo" disabled>Undo</button><button id="copy">Copy</button></div>
+</details>
 </div>
 <p id="msg" role="status">Load a photo, PDF, MusicXML, MIDI or ABC file, or pick a tune.</p>
 </header>
@@ -123,11 +129,6 @@ summary{cursor:pointer;font-weight:600;font-size:21px;min-height:44px}details p{
 <div class="in"><label><input id="count" type="checkbox">Count me in</label><button id="wav">Save as MP3</button></div>
 </section>
 </div>
-<details id="ed"><summary>Edit or paste notes</summary>
-<p>Each note is a name, octave and length in beats: <code>C4:1</code> is a quarter note, <code>F#4:0.5</code> an eighth, <code>r:2</code> a half rest. Put <code>|</code> between bars and <code>~</code> after a note to hold it into the next. You can also paste ABC notation, or what Hooktheory's Copy button gives you.</p>
-<textarea id="text" spellcheck="false" aria-label="Notes"></textarea>
-<div class="in" style="margin-top:12px"><button id="apply">Use these notes</button><button id="undo" disabled>Undo</button><button id="copy">Copy</button></div>
-</details>
 <footer><details><summary>About and credits</summary>
 <p>A hobby project, not made by or connected with the makers of the Otamatone. The voice is a synthesizer, not a recording. Your sheet music stays on your device.</p>
 <p>Uses homr (<a href="https://github.com/liebharc/homr">https://github.com/liebharc/homr</a>), licensed under AGPL-3.0, through <a href="https://github.com/qbm5/homr-ts">homr-ts</a> (<a href="reader/NOTICE.md">notices</a>). homr model weights by the homr contributors, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; decoder_loop.onnx was modified by homr-ts.</p>
@@ -481,7 +482,7 @@ async function readPics(pages,name){
       s.push(parseXML(x))}
     const o=s[0];o.bars=s.flatMap(x=>x.bars);o.title=name;join(o);
     const l=o.bars.flatMap((b,i)=>i&&i<o.bars.length-1&&Math.abs(b.reduce((x,n)=>x+n.d,0)-o.beats)>.03?[i+1-o.off]:[]);
-    return[o,l.length?`Loaded. Check bar${l.length>1?"s":""} ${l.slice(0,12).join(", ")}${l.length>12?" and others":""} against the page. You can fix notes under "Edit or paste notes".`:"Loaded. Check it against the page, since the reader can miss notes. It ignores ties and guesses the speed."]
+    return[o,l.length?`Loaded. Check bar${l.length>1?"s":""} ${l.slice(0,12).join(", ")}${l.length>12?" and others":""} against the page. You can fix notes under "Paste or edit notes".`:"Loaded. Check it against the page, since the reader can miss notes. It ignores ties and guesses the speed."]
   }finally{$("stop").hidden=true;job=null}}
 const oops=e=>({aborted:"Stopped.","models-missing":"The picture reader isn't installed on this site. MusicXML, MIDI and ABC files still work.","load-failed":"The note reader didn't download. Check your connection and try again.",reader:"The note reader stopped working. Your device may be short on memory. Try closing other tabs."}[e?.code]||(e?.code?"I couldn't find readable sheet music in that. A straight, bright, close photo works best.":e?.message||"That didn't work."));
 async function load(files){
@@ -529,8 +530,10 @@ $("loop").onchange=e=>{const w=playing;pause();set.loop=e.target.checked;show();
 $("from").onchange=$("to").onchange=()=>{const n=song.bars.length,c=x=>Math.min(n,Math.max(1,(Math.round(+x)||0)+song.off)),w=playing;pause();set.from=c($("from").value);set.to=Math.max(set.from,c($("to").value));show();save();if(w)play()};
 $("count").onchange=e=>{set.count=e.target.checked;save()};$("wav").onclick=wav;
 $("sheet").onclick=e=>{const g=e.target.closest("[data-i]");if(g)seek(+g.dataset.i)};
-$("apply").onclick=()=>{try{const s=parseText($("text").value);use(s);$("tune").value="";say("Loaded.")}catch(e){say(e.message)}scrollTo({top:0})};
-$("undo").onclick=()=>{const u=undo.pop();if(u)use(parseText(u[0]),{quiet:true,shift:u[1]});$("undo").disabled=!undo.length};
+$("apply").onclick=()=>{try{use(parseText($("text").value));$("tune").value="";save();say("Loaded.");$("ed").open=false;scrollTo({top:0})}catch(e){say(e.message)}};
+// a whole tune from elsewhere replaces what's in the box and loads at once; anything else pastes normally
+$("text").addEventListener("paste",e=>{const t=e.clipboardData?.getData("text")||"";if(/^\s*\{\s*"/.test(t)||/^\s*X:/m.test(t)&&/^K:/m.test(t)){e.preventDefault();$("text").value=t;$("apply").click()}});
+$("undo").onclick=()=>{const u=undo.pop();if(u)use(parseText(u[0]),{quiet:true,shift:u[1]});$("undo").disabled=!undo.length;say("Undone.")};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("text").value);say("Copied.")}catch{$("text").select()}};
 addEventListener("keydown",e=>{if(e.code=="Space"&&!/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();$("play").click()}});
 for(const k of["wheel","touchmove"])addEventListener(k,()=>{follow=false},{passive:true});
