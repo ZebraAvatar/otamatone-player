@@ -7,7 +7,7 @@
 <meta name="description" content="Load sheet music and hear it in an Otamatone-style voice. Runs entirely in your browser.">
 <style>
 @font-face{font-family:Fredoka;src:url(vendor/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
-:root{color-scheme:light dark;--bg:light-dark(#ffd21f,#2a2100);--ink:light-dark(#1c1600,#ffeeb0);--panel:light-dark(#fffdf4,#3a2f06);--line:light-dark(#d9c98a,#6b5a1c);--hot:light-dark(#d8302f,#ff6f61);--note:light-dark(#1c1600,#ffe27a);--noteink:light-dark(#fff,#1c1600);--skin:#ff7d6b;--skin2:#e85c4f}
+:root{color-scheme:light dark;--bg:light-dark(#6fd3ea,#082338);--ink:light-dark(#0a2540,#e2f5fc);--panel:light-dark(#fff,#103550);--line:light-dark(#b5d5e2,#33607d);--hot:light-dark(#d42a45,#ff7c6e);--note:light-dark(#0a2540,#8be0f2);--noteink:light-dark(#fff,#082338);--skin:#ff7d6b;--skin2:#e85c4f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
@@ -27,7 +27,7 @@ header{padding-top:18px}
 #stage{display:block;width:100%;height:auto;margin-top:6px}
 #now{font-weight:600;font-size:46px;fill:var(--ink)}
 .pick{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 6px}.pick select{flex:1 1 230px}
-.file{display:inline-flex;align-items:center;background:var(--hot);color:light-dark(#fff,#1c1600);border-color:var(--ink)}
+.file{display:inline-flex;align-items:center;background:var(--hot);color:light-dark(#fff,#082338);border-color:var(--ink)}
 .file:focus-within{outline:3px solid var(--ink);outline-offset:2px}.file input{position:absolute;opacity:0;width:1px;height:1px}
 @media(max-height:560px) and (min-width:640px){#stage{max-height:120px}h1{font-size:24px}header{padding-top:10px}}
 #msg{margin:4px 0 12px;min-height:1.5em}
@@ -40,7 +40,7 @@ header{padding-top:18px}
     <circle cx="672" cy="52" r="24" fill="var(--skin2)"/><circle cx="828" cy="52" r="24" fill="var(--skin2)"/>
     <circle cx="672" cy="54" r="11" fill="#7a1f24"/><circle cx="828" cy="54" r="11" fill="#7a1f24"/>
     <path d="M660 90q0-62 90-62t90 62v60H660z" fill="var(--skin)"/>
-    <ellipse cx="715" cy="78" rx="8" ry="11" fill="#1c1600"/><ellipse cx="785" cy="78" rx="8" ry="11" fill="#1c1600"/>
+    <ellipse cx="715" cy="78" rx="8" ry="11" fill="#082338"/><ellipse cx="785" cy="78" rx="8" ry="11" fill="#082338"/>
     <circle cx="718" cy="74" r="3" fill="#fff"/><circle cx="788" cy="74" r="3" fill="#fff"/>
     <g id="jaw"><rect x="640" y="128" width="220" height="76" rx="38" fill="var(--skin2)"/></g>
     <rect id="mouth" x="664" y="146" width="172" height="6" rx="3" fill="#5a1017"/>
@@ -61,7 +61,7 @@ header{padding-top:18px}
 #sheet svg{display:block;width:100%;margin-top:8px}
 #sheet g[data-i]{cursor:pointer}#sheet g[data-i] rect{fill:var(--note)}#sheet g[data-i] text{fill:var(--noteink);font-weight:500;pointer-events:none}
 #sheet g.out rect{fill:none;stroke:var(--hot);stroke-width:2.5;stroke-dasharray:4 3}#sheet g.out text{fill:var(--hot)}
-#sheet g.on rect{fill:var(--hot);stroke:none}#sheet g.on text{fill:light-dark(#fff,#1c1600)}
+#sheet g.on rect{fill:var(--hot);stroke:none}#sheet g.on text{fill:light-dark(#fff,#082338)}
 .bn{font-size:13px;fill:var(--ink);opacity:.75}.dim{opacity:.3}
 </style>
 <main>
@@ -104,9 +104,9 @@ summary{cursor:pointer;font-weight:600;font-size:21px;min-height:44px}details p{
 </main>
 <style>
 a{color:inherit}footer{margin:28px 0}footer p{max-width:68ch}
-#bar{position:fixed;inset:auto 0 0;background:var(--ink);color:light-dark(#ffeeb0,#1c1600);z-index:5;padding:12px max(16px,3vw) calc(12px + env(safe-area-inset-bottom,0px))}
+#bar{position:fixed;inset:auto 0 0;background:var(--ink);color:light-dark(#e2f5fc,#082338);z-index:5;padding:12px max(16px,3vw) calc(12px + env(safe-area-inset-bottom,0px))}
 #bar div{max-width:1120px;margin:auto;display:flex;gap:12px;align-items:center}
-#bar button{border-color:transparent;color:var(--ink);background:var(--bg)}#play{min-width:104px;min-height:56px;font-size:19px;font-weight:600;background:var(--hot)!important;color:light-dark(#fff,#1c1600)!important}
+#bar button{border-color:transparent;color:var(--ink);background:var(--bg)}#play{min-width:104px;min-height:56px;font-size:19px;font-weight:600;background:var(--hot)!important;color:light-dark(#fff,#082338)!important}
 #bar label{flex:1;display:flex;flex-direction:column;font-size:14px;line-height:1.2}
 </style>
 <div id="bar"><div><button id="play">Play</button><button id="rew">Restart</button><label for="bpm"><span id="bpmO"></span><input id="bpm" type="range" min="25" max="150" step="5"></label></div></div>
