@@ -459,8 +459,17 @@ function cut(o,B){const bars=[];let pos=0;const put=(m,d)=>{while(d>.01){const i
 
 const noTempo=s=>s.guess?" It doesn't give a tempo, so type one in the playback bar.":"";
 // ---------- current song ----------
+// nothing plays faster than a 16th. A quick run takes the time it needs from a longer note beside it; if neither can spare it, some notes are dropped
+function slow(b){const S=.25,fast=n=>n.d<S-.005;
+  for(let i=0;i<b.length;i++){if(!fast(b[i]))continue;let j=i,t=0;while(j<b.length&&fast(b[j]))t+=b[j++].d;
+    const n=j-i,need=n*S-t,give=[b[i-1],b[j]].find(x=>x&&x.d-need>=S-.005),m=Math.floor(t/S+.005),x=b[i-1]||b[j];
+    if(give){give.d-=need;for(let k=i;k<j;k++)b[k].d=S}
+    else if(m){const run=b.slice(i,j);b.splice(i,n,...Array.from({length:m},(_,k)=>{const from=Math.floor(k*n/m),q=run.slice(from,Math.floor((k+1)*n/m)).reduce((a,y)=>y.q||a,0),y={...run[from],d:t/m};if(q)y.q=q;return y}));j=i+m}
+    else if(x){x.d+=t;const q=b.splice(i,n).reduce((a,y)=>y.q||a,0);if(q&&b[i])b[i].q=q;j=i}
+    i=j-1}
+  return b}
 function join(s){const L=b=>b.reduce((a,n)=>a+n.d,0),o=[];for(const b of s.bars){const p=o[o.length-1];if(p&&o.length>1&&L(p)<s.beats-.01&&L(b)<s.beats-.01&&Math.abs(L(p)+L(b)-s.beats)<.02){const j=[...p,...b];j.odd=p.odd||b.odd;o[o.length-1]=j}else o.push(b)}
-  s.bars=o;s.off=o.length>1&&L(o[0])<s.beats-.01?1:0;return s}
+  o.forEach(slow);s.bars=o;s.off=o.length>1&&L(o[0])<s.beats-.01?1:0;return s}
 function use(s,opt={}){
   join(s);
   if(!s.bars.length)throw Error("I couldn't find any notes in that.");
