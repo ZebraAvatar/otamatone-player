@@ -609,9 +609,10 @@ addEventListener("scroll",dock,{passive:true});addEventListener("resize",dock);
 const ro=new ResizeObserver(()=>{if($("sheet").clientWidth!=W)drawSheet()});ro.observe($("sheet"));requestAnimationFrame(dock);
 function start(d){let s=d?.text?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem("otama1"))}catch{}
   try{if(!s?.text)throw 0;const old=!s.set?.reg,q={...DEF,...s.set},g=parseText(s.text);delete q.vol;if(old)Object.assign(q,{reg:"mid",lo:DEF.lo,hi:DEF.hi});if(q.loud=="off")q.loud="quiet";if(s.set?.off==null){q.off=REG[q.reg]?.off??0;q.own=q.shift-q.off||false}g.key=s.key||g.key;set=q;
-    // tunes that used to come in two versions open as the one that's left
-    const two=/^(Sailor's Hornpipe|Arirang) \(in /.exec(g.title),i=PRE.findIndex(p=>p[1]==(two&&s.tune?two[1]:g.title));
-    if(two&&i>=0)use({...pre(i),bpm:g.bpm},{quiet:true});else if(old&&i>=0&&PRE[i][0]=="Christmas carols")use(pre(i),{quiet:true});else use(g,{quiet:true,shift:q.shift,own:q.own});$("tune").value=i>=0?i:""}
+    // the tunes that used to come in two versions open as the one that's left, unless the notes were edited. Same tune = same rhythm and same notes, in any key or octave
+    const two=/^(Sailor's Hornpipe|Arirang) \(in /.exec(g.title),j=two?PRE.findIndex(p=>p[1]==two[1]):-1,alike=(a,b)=>{const x=a.flat(),y=b.flat(),d=x[0].m-y[0].m;return x.length==y.length&&x.every((n,k)=>Math.abs(n.d-y[k].d)<.02&&(n.m==null?y[k].m==null:(n.m-y[k].m-d)%12==0))};
+    const swap=j>=0&&alike(g.bars,pre(j).bars),i=swap?j:PRE.findIndex(p=>p[1]==g.title);
+    if(swap)use({...pre(j),bpm:g.bpm},{quiet:true});else if(old&&i>=0&&PRE[i][0]=="Christmas carols")use(pre(i),{quiet:true});else use(g,{quiet:true,shift:q.shift,own:q.own});$("tune").value=i>=0?i:"";save()}
   catch{set={...DEF};use(pre(0),{quiet:true});$("tune").value="0";save()}
 }
 start();
