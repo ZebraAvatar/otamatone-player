@@ -469,7 +469,8 @@ function slow(b){const S=.25,fast=n=>n.d<S-.005;
     i=j-1}
   return b}
 function join(s){const L=b=>b.reduce((a,n)=>a+n.d,0),o=[];for(const b of s.bars){const p=o[o.length-1];if(p&&o.length>1&&L(p)<s.beats-.01&&L(b)<s.beats-.01&&Math.abs(L(p)+L(b)-s.beats)<.02){const j=[...p,...b];j.odd=p.odd||b.odd;o[o.length-1]=j}else o.push(b)}
-  o.forEach(slow);s.bars=o;s.off=o.length>1&&L(o[0])<s.beats-.01?1:0;return s}
+  if(s.title!="Rhapsody in Blue (the whole thing)")o.forEach(slow); // that one is for show, so it keeps every note
+  s.bars=o;s.off=o.length>1&&L(o[0])<s.beats-.01?1:0;return s}
 function use(s,opt={}){
   join(s);
   if(!s.bars.length)throw Error("I couldn't find any notes in that.");
