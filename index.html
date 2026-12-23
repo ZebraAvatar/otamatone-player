@@ -581,9 +581,11 @@ const score=(s,sig=4)=>{const p=ev.filter(e=>e.m!=null),top=set.lo+(set.hi-set.l
 const bestShift=(ok,sig)=>{let b=0,v=1/0;for(let s=-48;s<=48;s++)if(ok(s)){const x=score(s,sig);if(x<v){v=x;b=s}}return b};
 // keeps the tune in range by itself. It wants the song's own key, or the one picked by hand (set.own, in half steps from the original); if that can't fit, it borrows the best key that does and goes back when it can. If no key fits, it stays put unless another key fits far more of the notes, and fold() moves the rest
 const misses=s=>ev.some(e=>e.m!=null&&(e.m+s<set.lo||e.m+s>set.hi)),same=d=>s=>((s-d)%12+12)%12==0;
-function autoFit(){let s=set.off+(set.own===false?0:set.own);if(misses(s)&&set.own!==false){const t=bestShift(same(s),0);if(!misses(t))s=t}if(misses(s)){const all=Array.from({length:97},(_,i)=>i-48).filter(x=>!misses(x));const t=all.length?bestShift(x=>all.includes(x)):bestShift(()=>true),u=bestShift(same(s),0);s=!all.length&&score(u)<score(t)+40?u:t}set.shift=s;fold()}
-const pick=n=>{if(Math.abs(n)<=48){set.own=n-set.off;shift(n)}};
-$("key").onchange=e=>pick(bestShift(same(+e.target.value-song.key.pc),0));
+// the octave of one key where the whole tune fits, or else the one that suits most of it
+const octave=d=>{const k=same(d),w=Array.from({length:97},(_,i)=>i-48).filter(x=>k(x)&&!misses(x));return bestShift(w.length?x=>w.includes(x):k,0)};
+function autoFit(){let s=set.off+(set.own===false?0:set.own);if(misses(s)&&set.own!==false){const t=octave(s);if(!misses(t))s=t}if(misses(s)){const all=Array.from({length:97},(_,i)=>i-48).filter(x=>!misses(x));const t=all.length?bestShift(x=>all.includes(x)):bestShift(()=>true),u=bestShift(same(s),0);s=!all.length&&score(u)<score(t)+40?u:t}set.shift=s;fold()}
+const pick=n=>{if(misses(n))n=octave(n);if(Math.abs(n)<=48){set.own=n-set.off;shift(n)}};
+$("key").onchange=e=>pick(octave(+e.target.value-song.key.pc));
 $("lo").onchange=$("hi").onchange=()=>{let a=+$("lo").value,b=+$("hi").value;if(b<a+5){b=Math.min(108,a+5);a=Math.min(a,b-5)}set.lo=a;set.hi=b;set.reg="custom";reanchor(()=>{});autoFit();show();save()};
 // moving the range switch moves the tune with it, the way the same finger spot changes octave on the instrument
 $("reg").onchange=e=>{const to=e.target.value,b=REG[to];set.reg=to;if(b){set.lo=b.lo;set.hi=b.hi;set.off=b.off;autoFit()}reanchor(()=>{});show();save()};
