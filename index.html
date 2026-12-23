@@ -608,13 +608,19 @@ document.querySelector(".cols").addEventListener("pointerdown",e=>{if(e.target.c
 for(const k of["pointerup","pointercancel"])addEventListener(k,()=>{if(tuck){clearTimeout(tuckT);tuckT=setTimeout(()=>{tuck=false;dock()},900)}});
 addEventListener("scroll",dock,{passive:true});addEventListener("resize",dock);
 const ro=new ResizeObserver(()=>{if($("sheet").clientWidth!=W)drawSheet()});ro.observe($("sheet"));requestAnimationFrame(dock);
-function start(d){let s=d?.text?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem("otama1"))}catch{}
+// a new visit opens a random tune: a carol from 6 pm on Thanksgiving (US, the fourth Thursday in November) through Epiphany (January 6), anything else the rest of the year
+const carolTime=(t=new Date())=>{const y=t.getFullYear(),m=t.getMonth(),nov1=new Date(y,10,1).getDay();return m==0&&t.getDate()<=6||t>=new Date(y,10,22+(11-nov1)%7,18)};
+const surprise=not=>{const xmas=carolTime(),a=PRE.map((p,i)=>i).filter(i=>(PRE[i][0]=="Christmas carols")==xmas),b=a.filter(i=>PRE[i][1]!=not),c=b.length?b:a.length?a:PRE.map((p,i)=>i);return c[Math.floor(Math.random()*c.length)]};
+const openWith=i=>{use(pre(i));$("tune").value=i;save()};
+function start(d){let fresh=!d?.text;try{if(sessionStorage.getItem(KEY))fresh=false;sessionStorage.setItem(KEY,"1")}catch{} // reloading the same tab keeps the tune
+  let s=d?.text?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))||JSON.parse(localStorage.getItem("otama1"))}catch{}
   try{if(!s?.text)throw 0;const old=!s.set?.reg,q={...DEF,...s.set},g=parseText(s.text);delete q.vol;if(old)Object.assign(q,{reg:"mid",lo:DEF.lo,hi:DEF.hi});if(q.loud=="off")q.loud="quiet";if(s.set?.off==null){q.off=REG[q.reg]?.off??0;q.own=q.shift-q.off||false}g.key=s.key||g.key;set=q;
     // the tunes that used to come in two versions open as the one that's left, unless the notes were edited. Same tune = same rhythm and same notes, in any key or octave
     const two=/^(Sailor's Hornpipe|Arirang) \(in /.exec(g.title),j=two?PRE.findIndex(p=>p[1]==two[1]):-1,alike=(a,b)=>{const x=a.flat(),y=b.flat(),d=x[0].m-y[0].m;return x.length==y.length&&x.every((n,k)=>Math.abs(n.d-y[k].d)<.02&&(n.m==null?y[k].m==null:(n.m-y[k].m-d)%12==0))};
     const swap=j>=0&&alike(g.bars,pre(j).bars),i=swap?j:PRE.findIndex(p=>p[1]==g.title);
-    if(swap)use({...pre(j),bpm:g.bpm},{quiet:true});else if(old&&i>=0&&PRE[i][0]=="Christmas carols")use(pre(i),{quiet:true});else use(g,{quiet:true,shift:q.shift,own:q.own});$("tune").value=i>=0?i:"";save()}
-  catch{set={...DEF};const i=Math.max(0,PRE.findIndex(p=>p[1]=="Sailor's Hornpipe"));use(pre(i),{quiet:true});$("tune").value=i;save()}
+    if(fresh&&i>=0&&(swap||old||alike(g.bars,pre(i).bars)))openWith(surprise(PRE[i][1]));else{ // someone's own or edited music always comes back
+    if(swap)use({...pre(j),bpm:g.bpm},{quiet:true});else if(old&&i>=0&&PRE[i][0]=="Christmas carols")use(pre(i),{quiet:true});else use(g,{quiet:true,shift:q.shift,own:q.own});$("tune").value=i>=0?i:"";save()}}
+  catch{set={...DEF};openWith(surprise())}
 }
 start();
 }
