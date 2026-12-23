@@ -8,10 +8,9 @@ A hobby project, not connected with the makers of the Otamatone.
 
 ## Publishing
 
-1. In Settings > Pages, set Source to **GitHub Actions**.
-2. In Actions > **Publish site**, press **Run workflow**. Do this again after each change.
+Every commit to `main` publishes itself in about a minute, except commits that only change this README. To publish by hand, go to Actions > **Publish site** > **Run workflow**. Don't use Re-run on an old run after an edit: it publishes the old version.
 
-The workflow downloads the picture reader's models, which are too large to keep in the repo. Untick the box to publish without it; the other file types still work.
+In Settings > Pages, Source has to be **GitHub Actions**. The workflow downloads the picture reader's models, which are too large to keep in the repo. When publishing by hand, you can untick the box to leave the reader out; the other file types still work.
 
 ## What's inside
 

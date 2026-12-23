@@ -1,8 +1,12 @@
-# Puts the site on GitHub Pages. Runs only when someone presses "Run workflow".
+# Puts the site on GitHub Pages after every commit to main (except README-only ones),
+# or when someone presses "Run workflow".
 # The picture reader's large files aren't kept in this repo. This fetches them
 # from their publishers and adds them to the published site.
 name: Publish site
 on:
+  push:
+    branches: [main]
+    paths-ignore: [README.md]
   workflow_dispatch:
     inputs:
       reader:
@@ -28,7 +32,7 @@ jobs:
       - name: Collect the site
         run: mkdir _site && cp -r index.html README.md LICENSE reader vendor _site/
       - name: Add the picture reader's files
-        if: inputs.reader
+        if: github.event_name == 'push' || inputs.reader
         run: |
           mkdir -p /tmp/homr /tmp/ort _site/reader/ort
           cd /tmp/homr
