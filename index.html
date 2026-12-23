@@ -550,7 +550,8 @@ async function wav(){const b=$("wav");b.disabled=true;try{
 // ---------- controls ----------
 const KEY="otama2";function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch{}}
 const state=()=>({set,text:toText(song),tune:$("tune").value,key:song.key});
-{const g={};PRE.forEach((p,i)=>(g[p[0]]??=[]).push([i,p[1]]));$("tune").innerHTML='<option value="" hidden>Your sheet music</option>'+Object.entries(g).map(([k,a])=>`<optgroup label="${esc(k)}">${a.map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join("")}</optgroup>`).join("")}
+// the menu sorts each group by title (skipping a leading The, A or An), so a new tune can go anywhere in PRESETS
+{const g={},by=t=>t.replace(/^(the|an?)\s+/i,"");PRE.forEach((p,i)=>(g[p[0]]??=[]).push([i,p[1]]));for(const a of Object.values(g))a.sort((x,y)=>by(x[1]).localeCompare(by(y[1]),"en",{ignorePunctuation:true,numeric:true}));$("tune").innerHTML='<option value="" hidden>Your sheet music</option>'+Object.entries(g).map(([k,a])=>`<optgroup label="${esc(k)}">${a.map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join("")}</optgroup>`).join("")}
 {let h="";for(let m=24;m<=108;m++)h+=`<option value="${m}">${N[m%12]}${Math.floor(m/12)-1}</option>`;$("lo").innerHTML=$("hi").innerHTML=h}
 const pre=i=>{const[g,title,bpm,beats,t,key]=PRE[i];return{title,bpm,beats,key:parseKey(key),bars:t.split("|").map(b=>b.split(" ").map(tok))}};
 $("tune").onchange=e=>{if(e.target.value==="")return;use(pre(+e.target.value));say("Tap any note to start from there.");save()};
@@ -613,7 +614,7 @@ function start(d){let s=d?.text?d:null;if(!s)try{s=JSON.parse(localStorage.getIt
     const two=/^(Sailor's Hornpipe|Arirang) \(in /.exec(g.title),j=two?PRE.findIndex(p=>p[1]==two[1]):-1,alike=(a,b)=>{const x=a.flat(),y=b.flat(),d=x[0].m-y[0].m;return x.length==y.length&&x.every((n,k)=>Math.abs(n.d-y[k].d)<.02&&(n.m==null?y[k].m==null:(n.m-y[k].m-d)%12==0))};
     const swap=j>=0&&alike(g.bars,pre(j).bars),i=swap?j:PRE.findIndex(p=>p[1]==g.title);
     if(swap)use({...pre(j),bpm:g.bpm},{quiet:true});else if(old&&i>=0&&PRE[i][0]=="Christmas carols")use(pre(i),{quiet:true});else use(g,{quiet:true,shift:q.shift,own:q.own});$("tune").value=i>=0?i:"";save()}
-  catch{set={...DEF};use(pre(0),{quiet:true});$("tune").value="0";save()}
+  catch{set={...DEF};const i=Math.max(0,PRE.findIndex(p=>p[1]=="Sailor's Hornpipe"));use(pre(i),{quiet:true});$("tune").value=i;save()}
 }
 start();
 }
