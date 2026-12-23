@@ -500,19 +500,35 @@ function show(){
   $("fitmsg").textContent=p.length?`${name(Math.min(...l))} to ${name(Math.max(...l))}. `+(o?`${o} of ${p.length} notes outside your range, dashed.`:"All in your range.")+(mv?` ${mv} note${mv>1?"s":""} moved an octave to fit.`:"")+((set.shift-(set.own||0))%12?` Moved from ${keyName({pc:((song.key.pc+(set.own||0))%12+12)%12,min:song.key.min})} to fit.`:""):""}
 function drawSheet(){
   const el=$("sheet");W=el.clientWidth;if(!W||!ev.length)return;
-  const ds=song.bars.flat().filter(n=>n.m!=null).map(n=>n.d).sort((a,b)=>a-b),sm=ds[Math.floor(ds.length*.08)]||1;
-  const ppb=Math.min(90,Math.max(28,21/sm)),cap=Math.max(song.beats,Math.floor(W/ppb/song.beats)*song.beats);
-  const ms=ev.filter(e=>e.m!=null).map(pitch),lo=Math.min(...ms,60),hi=Math.max(...ms,lo+5),st=Math.min(6,Math.max(3.4,120/(hi-lo+1))),H=(hi-lo)*st+52;
-  let rows=[],r=[],len=0;song.bars.forEach((b,i)=>{const d=b.reduce((a,n)=>a+n.d,0);if(r.length&&len+d>cap+.01){rows.push([r,len]);r=[];len=0}r.push([b,i,d]);len+=d});if(r.length)rows.push([r,len]);
-  const wide=Math.max(cap,...rows.map(x=>x[1]));
-  el.innerHTML=rows.map(([r])=>{let x=0,h="";const k=(W-2)/wide;
-    for(const[b,i,d]of r){const dim=set.loop&&(i+1<set.from||i+1>set.to)?' class="dim"':"";
-      h+=`<g${dim}><path d="M${x+1} 0V${H}" stroke="var(--line)" stroke-width="2"/><text class="bn" x="${x+6}" y="13">${i+1-song.off||""}</text>`;
-      for(const n of b){const w=n.d*k;if(n.m!=null){const v=ev[n.i],pt=pitch(v),y=20+(hi-pt)*st,q=deg(pt),t=set.nums?q.t:name(pt,0);
-          h+=`<g data-i="${n.i}" style="--c:${q.c}"${bad(v)?' class="out"':""}><rect x="${x+2}" y="${y}" width="${Math.max(3,w-3)}" height="24" rx="8"/>${w>(t.length>1?21:13)?`<text x="${x+w/2+.5}" y="${y+17}" font-size="${t.length>1&&w<27?13:15}" text-anchor="middle">${esc(t)}</text>`:""}</g>`}
-        x+=w}
-      h+="</g>"}
-    return`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Bars ${r[0][1]+1-song.off} to ${r[r.length-1][1]+1-song.off}">${h}<path d="M${x+1} 0V${H}" stroke="var(--line)" stroke-width="2"/></svg>`}).join("");
+  // a real staff: each line or space is one letter. One clef for the whole tune, the one that needs fewer extra lines
+  const K=nowKey(),ns=SIG(K),fl=flats(K),order=fl?"BEADGCF":"FCGDAEB",L="CDEFGAB",BASE=[0,2,4,5,7,9,11],sig={};
+  for(const c of order.slice(0,ns))sig[c]=fl?-1:1;
+  const step=m=>{let i=[...L].findIndex((c,i)=>(BASE[i]+(sig[c]||0)+12)%12==m%12);if(i<0)i=L.indexOf(name(m,0)[0]);
+    return 7*(Math.round((m-BASE[i]-(sig[L[i]]||0))/12)-1)+i};
+  const ss=ev.filter(e=>e.m!=null).map(e=>step(pitch(e))),min=Math.min(...ss,99),max=Math.max(...ss,0);
+  const extra=b=>Math.max(0,Math.floor((b-min)/2))+Math.max(0,Math.floor((max-b-8)/2)),bass=extra(18)<extra(30),bot=bass?18:30,top=bot+8;
+  const hiS=Math.max(top+3,max+1),loS=Math.min(bot-4,min-1),Y=s=>24+(hiS-s)*8,H=Y(loS)+4;
+  const M=36+(ns?ns*9+4:0);
+  const line=(x1,x2,y)=>`<path d="M${x1} ${y}H${x2}" stroke="var(--ink)" stroke-opacity=".4" stroke-width="1.2"/>`;
+  const barline=x=>`<path d="M${x} ${Y(top)}V${Y(bot)}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5"/>`;
+  const clef=bass?`<g transform="translate(14 ${Y(bot+6)})"><path d="M-6 0C-6-11 11-12 10 3C10 16-1 26-11 31" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/><circle cx="-4" cy="0" r="3.8" fill="var(--ink)"/><circle cx="16" cy="-8" r="2.5" fill="var(--ink)"/><circle cx="16" cy="8" r="2.5" fill="var(--ink)"/></g>`
+    :`<g transform="translate(17 ${Y(bot+2)})"><path d="M2 1C-3 1-4-8 3-9C11-10 15 1 8 6C1 12-11 8-11-2C-11-15 9-23 9-37C9-47 5-53 2-48C-2-42-1-34 0-25L6 17C8 29-4 31-6 23" fill="none" stroke="var(--ink)" stroke-width="2.3" stroke-linecap="round"/><circle cx="-3" cy="23" r="3.2" fill="var(--ink)"/></g>`;
+  const marks=[...order.slice(0,ns)].map((c,j)=>{const s=(fl?[34,37,33,36,32,35,31]:[38,35,39,36,33,37,34])[j]-(bass?14:0);
+    return`<path transform="translate(${38+j*9} ${Y(s)})" d="${fl?"M-3-15V5C8-1 6-10-3-3":"M-2-9V11M3-11V9M-4.5-1.5L5.5-5M-4.5 6L5.5 2.5"}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`}).join("");
+  // every measure is the same width: 4 to a line, 2 on narrow screens. A pickup sits in a margin that every line keeps, so bar lines stack up
+  const sum=b=>b.reduce((a,n)=>a+n.d,0),off=song.off,P=off?sum(song.bars[0]):0,per=W>=700?4:2,k=(W-2-M)/(per*song.beats+P),rows=[];
+  for(let i=off;i<song.bars.length;i+=per)rows.push(song.bars.slice(i,i+per).map((b,j)=>[b,i+j]));
+  if(off)rows[0].unshift([song.bars[0],0]);
+  el.innerHTML=rows.map((r,ri)=>{let x=M+(ri?P*k:0),h="";
+    for(const[b,i]of r){const size=off&&!i?P:song.beats,nk=size*k/Math.max(size,sum(b));let nx=x;const dim=set.loop&&(i+1<set.from||i+1>set.to)?' class="dim"':"";
+      h+=`<g${dim}>${barline(x+1)}<text class="bn" x="${x+6}" y="12">${i+1-song.off||""}</text>`;
+      for(const n of b){const w=n.d*nk;if(n.m!=null){const v=ev[n.i],pt=pitch(v),s=step(pt),y=Y(s),q=deg(pt),t=set.nums?q.t:name(pt,0);
+          for(let l=bot-2;l>=s;l-=2)h+=line(nx,nx+w,Y(l));for(let l=top+2;l<=s;l+=2)h+=line(nx,nx+w,Y(l));
+          h+=`<g data-i="${n.i}" style="--c:${q.c}"${bad(v)?' class="out"':""}><rect x="${nx+2}" y="${y-7.5}" width="${Math.max(3,w-3)}" height="15" rx="6"/>${w>(t.length>1?17:13)?`<text x="${nx+w/2+.5}" y="${y+4.5}" font-size="${t.length>1&&w<27?w<22?10:11:12.5}" text-anchor="middle">${esc(t)}</text>`:""}</g>`}
+        nx+=w}
+      x+=size*k;h+="</g>"}
+    const staff=[0,2,4,6,8].map(j=>line(0,x+1,Y(bot+j))).join("");
+    return`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Bars ${r[0][1]+1-song.off} to ${r[r.length-1][1]+1-song.off}">${staff}${clef}${marks}${h}${barline(x+1)}</svg>`}).join("");
   mark(at,false)}
 const RX=m=>30+(m-set.lo+.5)/(set.hi-set.lo+1)*840;
 function ribbon(){let h='<rect x="8" y="232" width="884" height="36" rx="18" fill="#0a2540" stroke="var(--line)" stroke-width="1.5"/>';
