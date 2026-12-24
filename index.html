@@ -158,7 +158,7 @@ summary{cursor:pointer;font-weight:600;font-size:21px;min-height:44px}details p{
 <div class="row"><label for="mouthS">Mouth</label><input id="mouthS" type="range" min="0" max="100"><output id="mouthO"></output></div>
 <details><summary>Advanced fun</summary>
 <div class="in"><label><input id="wardrobe" type="checkbox">Dress up the hippo</label></div>
-<p>A Santa hat for carols, a top hat for opera and sunglasses for Rhapsody in Blue.</p>
+<p>A Santa hat for carols, a top hat for opera, sunglasses for Rhapsody in Blue and a pinwheel beanie for Hello Muddah.</p>
 </details>
 </section>
 </div>
@@ -502,7 +502,14 @@ const pitch=e=>e.m+set.shift+12*(e.o||0),bad=e=>pitch(e)<set.lo||pitch(e)>set.hi
 
 // ---------- wardrobe ----------
 // each outfit rests on the hippo's skull: hats between the ears, sunglasses across the eyes
-const OUTFIT={santa:`<path d="M706 34C712-6 738-30 766-28C800-26 838-6 856 30L840 36C826 14 808 4 790 4C794 14 796 24 796 34Q750 20 706 34Z" fill="#c8202f"/>
+const OUTFIT={beanie:`<path d="M703 37C704-8 796-8 797 37Q750 17 703 37Z" fill="#ffe04a"/>
+<path d="M703 37C704 12 722 3 738 3Q722 14 723 30Q712 33 703 37ZM750 3Q764 12 762 27Q750 26 738 27Q736 12 750 3Z" fill="#d42a45"/>
+<path d="M797 37C796 12 778 3 762 3Q778 14 777 30Q788 33 797 37Z" fill="#3f8fe0"/>
+<path d="M701 37Q750 16 799 37" fill="none" stroke="#3f8fe0" stroke-width="6" stroke-linecap="round"/>
+<path d="M750 4V-18" stroke="#c9d6e2" stroke-width="5"/>
+<path d="M750-18C738-30 716-30 716-20C718-12 738-12 750-18Z" fill="#74d86c"/>
+<path d="M750-18C762-6 784-6 784-16C782-24 762-24 750-18Z" fill="#ff6f6b"/><circle cx="750" cy="-18" r="5" fill="#c9d6e2"/>`,
+santa:`<path d="M706 34C712-6 738-30 766-28C800-26 838-6 856 30L840 36C826 14 808 4 790 4C794 14 796 24 796 34Q750 20 706 34Z" fill="#c8202f"/>
 <path d="M766-10C782-6 790 2 790 4" fill="none" stroke="#8e1220" stroke-width="3" stroke-linecap="round"/>
 <path d="M701 37Q750 17 799 37" fill="none" stroke="#f6f3ee" stroke-width="17" stroke-linecap="round"/><circle cx="850" cy="38" r="14" fill="#f6f3ee"/>`,
 top:`<path d="M718 30L713-40Q750-49 787-40L782 30Q750 36 718 30Z" fill="#161b24" stroke="#8fa9c0" stroke-width="2"/>
@@ -513,7 +520,7 @@ shades:`<path d="M695 65H737Q738 94 717 94Q695 94 695 65ZM763 65H805Q805 94 783 
 const OPERA=["Dance of the Hours","Habanera","La donna è mobile","Nessun dorma","O mio babbino caro","Polovtsian Dances (Gliding Dance of the Maidens)","Toreador Song"];
 function dress(){
   const p=PRE.find(p=>p[1]==song.title),t=p&&p.length<4?p[2]:song.title; // a "Better known as" tune dresses like the original
-  const o=!set.wardrobe?"":/^Rhapsody in Blue/.test(t)?"shades":OPERA.includes(t)?"top":PRE.some(p=>p[0]=="Christmas carols"&&p[1]==t)?"santa":"";
+  const o=!set.wardrobe?"":/^Hello Muddah/.test(song.title)?"beanie":/^Rhapsody in Blue/.test(t)?"shades":OPERA.includes(t)?"top":PRE.some(p=>p[0]=="Christmas carols"&&p[1]==t)?"santa":"";
   $("outfit").innerHTML=OUTFIT[o]||"";
   // hats need headroom; the stage keeps it whenever dressing up is on, so it doesn't jump between tunes
   $("stage").setAttribute("viewBox",set.wardrobe?"0 -52 900 364":"0 0 900 312")}
