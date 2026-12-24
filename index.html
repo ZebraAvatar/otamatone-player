@@ -26,6 +26,8 @@ button:disabled{opacity:.45;cursor:default}
 <style>
 header{padding-top:18px}
 #stage{display:block;width:100%;height:auto;margin-top:6px}
+/* the propeller turns flat on its post, so from the front its blades narrow and swap sides */
+.prop{transform-origin:750px -18px}#stage.playing .prop{animation:spin .16s ease-in-out infinite alternate}@keyframes spin{to{transform:scaleX(-1)}}
 #now{font-weight:600;font-size:46px;fill:var(--ink)}
 .pick{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 6px}.pick select{flex:1 1 230px}
 .file{display:inline-flex;align-items:center;background:var(--hot);color:light-dark(#fff,#082338);border-color:var(--ink)}
@@ -507,8 +509,8 @@ const OUTFIT={beanie:`<path d="M703 37C704-8 796-8 797 37Q750 17 703 37Z" fill="
 <path d="M797 37C796 12 778 3 762 3Q778 14 777 30Q788 33 797 37Z" fill="#3f8fe0"/>
 <path d="M701 37Q750 16 799 37" fill="none" stroke="#3f8fe0" stroke-width="6" stroke-linecap="round"/>
 <path d="M750 4V-18" stroke="#c9d6e2" stroke-width="5"/>
-<path d="M750-18C738-30 716-30 716-20C718-12 738-12 750-18Z" fill="#74d86c"/>
-<path d="M750-18C762-6 784-6 784-16C782-24 762-24 750-18Z" fill="#ff6f6b"/><circle cx="750" cy="-18" r="5" fill="#c9d6e2"/>`,
+<g class="prop"><path d="M750-18C738-30 716-30 716-20C718-12 738-12 750-18Z" fill="#74d86c"/>
+<path d="M750-18C762-6 784-6 784-16C782-24 762-24 750-18Z" fill="#ff6f6b"/></g><circle cx="750" cy="-18" r="5" fill="#c9d6e2"/>`,
 santa:`<path d="M706 34C712-6 738-30 766-28C800-26 838-6 856 30L840 36C826 14 808 4 790 4C794 14 796 24 796 34Q750 20 706 34Z" fill="#c8202f"/>
 <path d="M766-10C782-6 790 2 790 4" fill="none" stroke="#8e1220" stroke-width="3" stroke-linecap="round"/>
 <path d="M701 37Q750 17 799 37" fill="none" stroke="#f6f3ee" stroke-width="17" stroke-linecap="round"/><circle cx="850" cy="38" r="14" fill="#f6f3ee"/>`,
@@ -619,7 +621,7 @@ function range(){if(!set.loop)return[0,ev.length,song.time];const a=barAt(set.fr
 async function play(){
   if(!ev.length)return;ctx??=new(window.AudioContext||window.webkitAudioContext)();
   if(navigator.audioSession)try{navigator.audioSession.type="playback"}catch{}
-  playing=true;follow=true;$("play").textContent="Pause";await ctx.resume();if(!playing)return;
+  playing=true;follow=true;$("play").textContent="Pause";$("stage").classList.add("playing");await ctx.resume();if(!playing)return;
   voice??=new Voice(ctx);voice.out.gain.setTargetAtTime(LOUD[set.loud],ctx.currentTime,.02);voice.last=null;
   const[a,z]=range();if(at<a||at>=z)at=a;mark(at);ptr=at;aB=ev[ptr].T;aT=ctx.currentTime+.12;ui=[];
   if(set.count){const n=Math.max(1,Math.round(song.beats)),k=60/(tempoNow()*set.bpm/100);for(let i=0;i<n;i++)tick(aT+i*k,i==0);aT+=n*k}
@@ -632,7 +634,7 @@ function pump(){if(!playing)return;const[a,z,e]=range();
       if(T>ctx.currentTime+.15)return;aT=T;aB=ev[a].T;ptr=a;voice.last=null}
     const T=aT+(ev[ptr].T-aB)*spb();if(T>ctx.currentTime+.15)return;
     const t=Math.max(T,ctx.currentTime+.005);sing(voice,ptr,t,spb());ui.push([t,ptr,ev[ptr].D*spb()]);ptr++}}
-function pause(){playing=false;clearInterval(timer);$("play").textContent="Play";if(voice)voice.hush();while(clicks.length)try{clicks.pop().stop()}catch{}ui=[];nowOn=null;jaw(0);document.querySelector(".tail").style.transform="";kick(-1);dock()}
+function pause(){playing=false;clearInterval(timer);$("play").textContent="Play";$("stage").classList.remove("playing");if(voice)voice.hush();while(clicks.length)try{clicks.pop().stop()}catch{}ui=[];nowOn=null;jaw(0);document.querySelector(".tail").style.transform="";kick(-1);dock()}
 function reanchor(f){if(playing&&ptr<ev.length){const T=aT+(ev[ptr].T-aB)*spb();f();aT=T;aB=ev[ptr].T}else f()}
 function seek(i){const w=playing;if(w)pause();at=i;mark(i,false);if(w)play()}
 function jaw(v){$("mouth").setAttribute("height",6+v*58);$("jaw").setAttribute("transform",`translate(0 ${v*42})`)}
