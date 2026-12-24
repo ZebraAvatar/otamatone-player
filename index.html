@@ -48,6 +48,7 @@ header{padding-top:18px}
     <rect x="636" y="96" width="228" height="58" rx="29" fill="var(--skin)"/>
     <ellipse cx="716" cy="118" rx="9" ry="6" fill="#7a1f24"/><ellipse cx="784" cy="118" rx="9" ry="6" fill="#7a1f24"/>
   </g>
+  <g id="outfit"></g>
   <g id="ribbon"></g>
 </svg>
 <div class="pick">
@@ -155,6 +156,10 @@ summary{cursor:pointer;font-weight:600;font-size:21px;min-height:44px}details p{
 <div class="row"><label for="slide">Slide</label><input id="slide" type="range" min="0" max="100"><output id="slideO"></output></div>
 <div class="row"><label for="vib">Wobble</label><input id="vib" type="range" min="0" max="100"><output id="vibO"></output></div>
 <div class="row"><label for="mouthS">Mouth</label><input id="mouthS" type="range" min="0" max="100"><output id="mouthO"></output></div>
+<details><summary>Advanced fun</summary>
+<div class="in"><label><input id="wardrobe" type="checkbox">Dress up the hippo</label></div>
+<p>A Santa hat for carols, a top hat for opera and sunglasses for Rhapsody in Blue.</p>
+</details>
 </section>
 </div>
 <footer><details><summary>About and credits</summary>
@@ -304,7 +309,7 @@ const DEG=[[[0,"1"],0,[2,"2"],0,[4,"3"],[5,"4"],0,[7,"5"],0,[9,"6"],0,[11,"7"]].
 function deg(m){const k=nowKey(),i=((m-k.pc)%12+12)%12,S=DEG[+k.min];return S[i]?{t:S[i],in:true,c:`var(--d${S[i]})`}:{t:ODD[+k.min][i],in:false,c:`url(#mix${S[i-1]})`}}
 const num=x=>+(+x).toFixed(4);
 const REG={low:{lo:33,hi:63,off:-24},mid:{lo:57,hi:87,off:0},hi:{lo:81,hi:92,off:24}},LOUD={off:0,quiet:.32,loud:.85};
-const DEF={own:false,off:0,slide:35,vib:35,mouthS:65,bpm:100,shift:0,reg:"mid",loud:"quiet",nums:false,lo:57,hi:87,loop:false,from:1,to:4,count:false};
+const DEF={own:false,off:0,slide:35,vib:35,mouthS:65,bpm:100,shift:0,reg:"mid",loud:"quiet",nums:false,lo:57,hi:87,loop:false,from:1,to:4,count:false,wardrobe:false};
 let set={...DEF},song={title:"",bpm:100,beats:4,bars:[],flat:false,key:{pc:0,min:false}},ev=[],undo=[];
 
 // ---------- text format ----------
@@ -495,14 +500,33 @@ function dock(){const r=$("bar").getBoundingClientRect(),low=$("sheet").getBound
   const out=playing&&$("stage").getBoundingClientRect().bottom<20;$("peek").classList.toggle("up",out&&r.top>60);$("rump").classList.toggle("up",out&&r.top<=60&&!tuck)}
 const pitch=e=>e.m+set.shift+12*(e.o||0),bad=e=>pitch(e)<set.lo||pitch(e)>set.hi;
 
+// ---------- wardrobe ----------
+// each outfit rests on the hippo's skull: hats between the ears, glasses hooked back to them
+const OUTFIT={santa:`<path d="M706 34C712-6 738-30 766-28C800-26 838-6 856 30L840 36C826 14 808 4 790 4C794 14 796 24 796 34Q750 20 706 34Z" fill="#c8202f"/>
+<path d="M766-10C782-6 790 2 790 4" fill="none" stroke="#8e1220" stroke-width="3" stroke-linecap="round"/>
+<path d="M701 37Q750 17 799 37" fill="none" stroke="#f6f3ee" stroke-width="17" stroke-linecap="round"/><circle cx="850" cy="38" r="14" fill="#f6f3ee"/>`,
+top:`<path d="M718 30L713-40Q750-49 787-40L782 30Q750 36 718 30Z" fill="#161b24" stroke="#8fa9c0" stroke-width="2"/>
+<path d="M716 10Q750 15 784 10L783 27Q750 31 717 27Z" fill="#b23440"/>
+<path d="M696 18Q712 27 750 27Q788 27 804 18Q812 16 808 25Q794 41 750 41Q706 41 692 25Q688 16 696 18Z" fill="#161b24" stroke="#8fa9c0" stroke-width="2"/>`,
+shades:`<path d="M697 69Q684 63 672 53M803 69Q816 63 828 53" stroke="#10151d" stroke-width="5" stroke-linecap="round"/>
+<path d="M695 65H737Q738 94 717 94Q695 94 695 65ZM763 65H805Q805 94 783 94Q762 94 763 65Z" fill="#10151d" stroke="#10151d" stroke-width="3" stroke-linejoin="round"/>
+<path d="M737 69Q750 61 763 69" fill="none" stroke="#10151d" stroke-width="5"/><path d="M703 71l10-1M771 71l10-1" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`};
+const OPERA=["Dance of the Hours","Habanera","La donna è mobile","Nessun dorma","O mio babbino caro","Polovtsian Dances (Gliding Dance of the Maidens)","Toreador Song"];
+function dress(){
+  const p=PRE.find(p=>p[1]==song.title),t=p&&p.length<4?p[2]:song.title; // a "Better known as" tune dresses like the original
+  const o=!set.wardrobe?"":/^Rhapsody in Blue/.test(t)?"shades":OPERA.includes(t)?"top":PRE.some(p=>p[0]=="Christmas carols"&&p[1]==t)?"santa":"";
+  $("outfit").innerHTML=OUTFIT[o]||"";
+  // hats need headroom; the stage keeps it whenever dressing up is on, so it doesn't jump between tunes
+  $("stage").setAttribute("viewBox",set.wardrobe?"0 -52 900 364":"0 0 900 312")}
+
 // ---------- drawing ----------
 let W=0;
 function show(){
-  $("title").textContent=song.title;drawSheet();ribbon();mark(at,false);
+  $("title").textContent=song.title;dress();drawSheet();ribbon();mark(at,false);
   for(const k of["slide","vib","mouthS","bpm"]){$(k).value=set[k]}
   $("slideO").value=set.slide?set.slide+"%":"Off";$("vibO").value=set.vib?set.vib+"%":"Off";$("mouthO").value=set.mouthS<34?"Ooh":set.mouthS<72?"Oh":"Wah";
   speedText();
-  $("nums").checked=set.nums;for(const k of["loud","reg"]){const o=[...$(k).querySelectorAll("input")],i=o.findIndex(x=>x.value==set[k]);o[i].checked=true;$(k).style.setProperty("--i",i)}
+  $("nums").checked=set.nums;$("wardrobe").checked=set.wardrobe;for(const k of["loud","reg"]){const o=[...$(k).querySelectorAll("input")],i=o.findIndex(x=>x.value==set[k]);o[i].checked=true;$(k).style.setProperty("--i",i)}
   const K=nowKey();$("key").innerHTML=Array.from({length:12},(_,pc)=>`<option value="${pc}">${keyName({pc,min:song.key.min})}${pc==song.key.pc?" (original)":""}</option>`).join("");$("key").value=K.pc;
   $("lo").value=set.lo;$("hi").value=set.hi;$("loop").checked=set.loop;$("count").checked=set.count;
   $("from").value=set.from-song.off;$("to").value=set.to-song.off;$("from").min=$("to").min=1-song.off;$("from").max=$("to").max=song.bars.length-song.off;
@@ -723,6 +747,7 @@ $("lo").onchange=$("hi").onchange=()=>{let a=+$("lo").value,b=+$("hi").value;if(
 $("reg").onchange=e=>{const to=e.target.value,b=REG[to];set.reg=to;if(b){set.lo=b.lo;set.hi=b.hi;set.off=b.off;autoFit()}reanchor(()=>{});show();save()};
 $("loud").onchange=e=>{set.loud=e.target.value;if(voice)voice.out.gain.setTargetAtTime(LOUD[set.loud],ctx.currentTime,.02);show();save()};
 $("nums").onchange=e=>{set.nums=e.target.checked;show();save()};
+$("wardrobe").onchange=e=>{set.wardrobe=e.target.checked;dress();save()};
 $("go").onclick=()=>{follow=false;scrollTo({top:document.querySelector(".cols").getBoundingClientRect().top+scrollY-$("bar").offsetHeight-20,behavior:calm.matches?"auto":"smooth"})};
 $("loop").onchange=e=>{const w=playing;pause();set.loop=e.target.checked;show();save();if(w)play()};
 $("from").onchange=$("to").onchange=()=>{const n=song.bars.length,c=x=>Math.min(n,Math.max(1,(Math.round(+x)||0)+song.off)),w=playing;pause();set.from=c($("from").value);set.to=Math.max(set.from,c($("to").value));show();save();if(w)play()};
