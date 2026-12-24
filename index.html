@@ -501,15 +501,14 @@ function dock(){const r=$("bar").getBoundingClientRect(),low=$("sheet").getBound
 const pitch=e=>e.m+set.shift+12*(e.o||0),bad=e=>pitch(e)<set.lo||pitch(e)>set.hi;
 
 // ---------- wardrobe ----------
-// each outfit rests on the hippo's skull: hats between the ears, glasses hooked back to them
+// each outfit rests on the hippo's skull: hats between the ears, sunglasses across the eyes
 const OUTFIT={santa:`<path d="M706 34C712-6 738-30 766-28C800-26 838-6 856 30L840 36C826 14 808 4 790 4C794 14 796 24 796 34Q750 20 706 34Z" fill="#c8202f"/>
 <path d="M766-10C782-6 790 2 790 4" fill="none" stroke="#8e1220" stroke-width="3" stroke-linecap="round"/>
 <path d="M701 37Q750 17 799 37" fill="none" stroke="#f6f3ee" stroke-width="17" stroke-linecap="round"/><circle cx="850" cy="38" r="14" fill="#f6f3ee"/>`,
 top:`<path d="M718 30L713-40Q750-49 787-40L782 30Q750 36 718 30Z" fill="#161b24" stroke="#8fa9c0" stroke-width="2"/>
 <path d="M716 10Q750 15 784 10L783 27Q750 31 717 27Z" fill="#b23440"/>
 <path d="M696 18Q712 27 750 27Q788 27 804 18Q812 16 808 25Q794 41 750 41Q706 41 692 25Q688 16 696 18Z" fill="#161b24" stroke="#8fa9c0" stroke-width="2"/>`,
-shades:`<path d="M697 69Q684 63 672 53M803 69Q816 63 828 53" stroke="#10151d" stroke-width="5" stroke-linecap="round"/>
-<path d="M695 65H737Q738 94 717 94Q695 94 695 65ZM763 65H805Q805 94 783 94Q762 94 763 65Z" fill="#10151d" stroke="#10151d" stroke-width="3" stroke-linejoin="round"/>
+shades:`<path d="M695 65H737Q738 94 717 94Q695 94 695 65ZM763 65H805Q805 94 783 94Q762 94 763 65Z" fill="#10151d" stroke="#10151d" stroke-width="3" stroke-linejoin="round"/>
 <path d="M737 69Q750 61 763 69" fill="none" stroke="#10151d" stroke-width="5"/><path d="M703 71l10-1M771 71l10-1" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`};
 const OPERA=["Dance of the Hours","Habanera","La donna è mobile","Nessun dorma","O mio babbino caro","Polovtsian Dances (Gliding Dance of the Maidens)","Toreador Song"];
 function dress(){
