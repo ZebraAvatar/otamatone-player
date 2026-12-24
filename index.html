@@ -27,7 +27,7 @@ button:disabled{opacity:.45;cursor:default}
 header{padding-top:18px}
 #stage{display:block;width:100%;height:auto;margin-top:6px}
 /* the propeller turns flat on its post, so from the front its blades narrow and swap sides */
-.prop{transform-origin:750px -18px}#stage.playing .prop{animation:spin .16s ease-in-out infinite alternate}@keyframes spin{to{transform:scaleX(-1)}}
+#stage .prop,#peek .prop{transform-box:fill-box;transform-origin:50% 50%}#stage.playing .prop,#peek.up .prop{animation:spin .16s ease-in-out infinite alternate}@keyframes spin{to{transform:scaleX(-1)}}
 #now{font-weight:600;font-size:46px;fill:var(--ink)}
 .pick{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 6px}.pick select{flex:1 1 230px}
 .file{display:inline-flex;align-items:center;background:var(--hot);color:light-dark(#fff,#082338);border-color:var(--ink)}
@@ -97,7 +97,8 @@ header{padding-top:18px}
 <g class="ear"><circle cx="672" cy="52" r="24" fill="var(--skin2)"/><circle cx="672" cy="54" r="11" fill="#7a1f24"/></g>
 <g class="ear"><circle cx="828" cy="52" r="24" fill="var(--skin2)"/><circle cx="828" cy="54" r="11" fill="#7a1f24"/></g>
 <path d="M660 90q0-62 90-62t90 62v60H660z" fill="var(--skin)"/>
-<ellipse cx="715" cy="74" rx="9" ry="12" fill="#082338"/><ellipse cx="785" cy="74" rx="9" ry="12" fill="#082338"/><circle cx="718" cy="70" r="3.5" fill="#fff"/><circle cx="788" cy="70" r="3.5" fill="#fff"/></svg></div>
+<ellipse cx="715" cy="74" rx="9" ry="12" fill="#082338"/><ellipse cx="785" cy="74" rx="9" ry="12" fill="#082338"/><circle cx="718" cy="70" r="3.5" fill="#fff"/><circle cx="788" cy="70" r="3.5" fill="#fff"/>
+<g id="peekFit"></g></svg></div>
 <div id="rump" aria-hidden="true"><svg viewBox="0 0 228 122">
 <g class="tail"><path d="M114 60V98" fill="none" stroke="var(--skin2)" stroke-width="8" stroke-linecap="round"/><g fill="#b23440"><circle cx="107" cy="103" r="7"/><circle cx="121" cy="103" r="7"/><circle cx="114" cy="110" r="7.5"/><circle cx="114" cy="100" r="6"/></g></g>
 <path d="M24-12V8q0 66 90 66t90-66V-12z" fill="var(--skin)"/>
@@ -525,7 +526,10 @@ function dress(){
   const o=!set.dress?"":/^Hello Muddah/.test(song.title)?"beanie":/^Rhapsody in Blue/.test(t)?"shades":OPERA.includes(t)?"top":PRE.some(p=>p[0]=="Christmas carols"&&p[1]==t)?"santa":"";
   $("outfit").innerHTML=OUTFIT[o]||"";
   // hats need headroom; the stage keeps it whenever dressing up is on, so it doesn't jump between tunes
-  $("stage").setAttribute("viewBox",set.dress?"0 -52 900 364":"0 0 900 312")}
+  $("stage").setAttribute("viewBox",set.dress?"0 -52 900 364":"0 0 900 312");
+  // the small head that pops up over the playback bar wears it too. Its eyes sit 4 higher, so the sunglasses do as well
+  $("peekFit").innerHTML=o=="shades"?`<g transform="translate(0 -4)">${OUTFIT[o]}</g>`:OUTFIT[o]||"";
+  $("peek").style.height=set.dress?"82px":"";$("peek").firstElementChild.setAttribute("viewBox",set.dress?"636 -52 228 150":"636 24 228 74")}
 
 // ---------- drawing ----------
 let W=0;
