@@ -311,7 +311,7 @@ const DEG=[[[0,"1"],0,[2,"2"],0,[4,"3"],[5,"4"],0,[7,"5"],0,[9,"6"],0,[11,"7"]].
 function deg(m){const k=nowKey(),i=((m-k.pc)%12+12)%12,S=DEG[+k.min];return S[i]?{t:S[i],in:true,c:`var(--d${S[i]})`}:{t:ODD[+k.min][i],in:false,c:`url(#mix${S[i-1]})`}}
 const num=x=>+(+x).toFixed(4);
 const REG={low:{lo:33,hi:63,off:-24},mid:{lo:57,hi:87,off:0},hi:{lo:81,hi:92,off:24}},LOUD={off:0,quiet:.32,loud:.85};
-const DEF={own:false,off:0,slide:35,vib:35,mouthS:65,bpm:100,shift:0,reg:"mid",loud:"quiet",nums:false,lo:57,hi:87,loop:false,from:1,to:4,count:false,wardrobe:false};
+const DEF={own:false,off:0,slide:35,vib:35,mouthS:65,bpm:100,shift:0,reg:"mid",loud:"quiet",nums:false,lo:57,hi:87,loop:false,from:1,to:4,count:false,dress:true};
 let set={...DEF},song={title:"",bpm:100,beats:4,bars:[],flat:false,key:{pc:0,min:false}},ev=[],undo=[];
 
 // ---------- text format ----------
@@ -522,10 +522,10 @@ shades:`<path d="M695 65H737Q738 94 717 94Q695 94 695 65ZM763 65H805Q805 94 783 
 const OPERA=["Dance of the Hours","Habanera","La donna è mobile","Nessun dorma","O mio babbino caro","Polovtsian Dances (Gliding Dance of the Maidens)","Toreador Song"];
 function dress(){
   const p=PRE.find(p=>p[1]==song.title),t=p&&p.length<4?p[2]:song.title; // a "Better known as" tune dresses like the original
-  const o=!set.wardrobe?"":/^Hello Muddah/.test(song.title)?"beanie":/^Rhapsody in Blue/.test(t)?"shades":OPERA.includes(t)?"top":PRE.some(p=>p[0]=="Christmas carols"&&p[1]==t)?"santa":"";
+  const o=!set.dress?"":/^Hello Muddah/.test(song.title)?"beanie":/^Rhapsody in Blue/.test(t)?"shades":OPERA.includes(t)?"top":PRE.some(p=>p[0]=="Christmas carols"&&p[1]==t)?"santa":"";
   $("outfit").innerHTML=OUTFIT[o]||"";
   // hats need headroom; the stage keeps it whenever dressing up is on, so it doesn't jump between tunes
-  $("stage").setAttribute("viewBox",set.wardrobe?"0 -52 900 364":"0 0 900 312")}
+  $("stage").setAttribute("viewBox",set.dress?"0 -52 900 364":"0 0 900 312")}
 
 // ---------- drawing ----------
 let W=0;
@@ -534,7 +534,7 @@ function show(){
   for(const k of["slide","vib","mouthS","bpm"]){$(k).value=set[k]}
   $("slideO").value=set.slide?set.slide+"%":"Off";$("vibO").value=set.vib?set.vib+"%":"Off";$("mouthO").value=set.mouthS<34?"Ooh":set.mouthS<72?"Oh":"Wah";
   speedText();
-  $("nums").checked=set.nums;$("wardrobe").checked=set.wardrobe;for(const k of["loud","reg"]){const o=[...$(k).querySelectorAll("input")],i=o.findIndex(x=>x.value==set[k]);o[i].checked=true;$(k).style.setProperty("--i",i)}
+  $("nums").checked=set.nums;$("wardrobe").checked=set.dress;for(const k of["loud","reg"]){const o=[...$(k).querySelectorAll("input")],i=o.findIndex(x=>x.value==set[k]);o[i].checked=true;$(k).style.setProperty("--i",i)}
   const K=nowKey();$("key").innerHTML=Array.from({length:12},(_,pc)=>`<option value="${pc}">${keyName({pc,min:song.key.min})}${pc==song.key.pc?" (original)":""}</option>`).join("");$("key").value=K.pc;
   $("lo").value=set.lo;$("hi").value=set.hi;$("loop").checked=set.loop;$("count").checked=set.count;
   $("from").value=set.from-song.off;$("to").value=set.to-song.off;$("from").min=$("to").min=1-song.off;$("from").max=$("to").max=song.bars.length-song.off;
@@ -755,7 +755,7 @@ $("lo").onchange=$("hi").onchange=()=>{let a=+$("lo").value,b=+$("hi").value;if(
 $("reg").onchange=e=>{const to=e.target.value,b=REG[to];set.reg=to;if(b){set.lo=b.lo;set.hi=b.hi;set.off=b.off;autoFit()}reanchor(()=>{});show();save()};
 $("loud").onchange=e=>{set.loud=e.target.value;if(voice)voice.out.gain.setTargetAtTime(LOUD[set.loud],ctx.currentTime,.02);show();save()};
 $("nums").onchange=e=>{set.nums=e.target.checked;show();save()};
-$("wardrobe").onchange=e=>{set.wardrobe=e.target.checked;dress();save()};
+$("wardrobe").onchange=e=>{set.dress=e.target.checked;dress();save()};
 $("go").onclick=()=>{follow=false;scrollTo({top:document.querySelector(".cols").getBoundingClientRect().top+scrollY-$("bar").offsetHeight-20,behavior:calm.matches?"auto":"smooth"})};
 $("loop").onchange=e=>{const w=playing;pause();set.loop=e.target.checked;show();save();if(w)play()};
 $("from").onchange=$("to").onchange=()=>{const n=song.bars.length,c=x=>Math.min(n,Math.max(1,(Math.round(+x)||0)+song.off)),w=playing;pause();set.from=c($("from").value);set.to=Math.max(set.from,c($("to").value));show();save();if(w)play()};
